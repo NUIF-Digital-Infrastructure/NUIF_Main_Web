@@ -2,6 +2,7 @@ import type { PeriodResult } from "../calculator"
 
 /** Pounds with thousands separators and 2 decimal places, e.g. £18,378.59. */
 export function formatPounds(value: number): string {
+    if (isNaN(value)) return "-"
     return value.toLocaleString("en-GB", { style: "currency", currency: "GBP" })
 }
 

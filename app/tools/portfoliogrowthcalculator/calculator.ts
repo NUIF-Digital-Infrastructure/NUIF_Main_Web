@@ -15,6 +15,12 @@ export type PeriodResult = {
     real: number
     /** Total contributions added so far. */
     totalContributed: number
+    /** The rate of return applied in this period. */
+    returnRate: number
+    /** The inflation rate applied in this period. */
+    inflationRate: number
+    /** The contribution made at the end of this period. */
+    contribution: number
 }
 
 /**
@@ -29,7 +35,15 @@ export function simulate(startValue: number, periods: Period[]): PeriodResult[] 
     let totalContributed = 0
 
     const results: PeriodResult[] = [
-        { period: 0, nominal, real: nominal, totalContributed },
+        {
+            period: 0,
+            nominal,
+            real: nominal,
+            totalContributed,
+            returnRate: 0,
+            inflationRate: 0,
+            contribution: 0
+        },
     ]
 
     periods.forEach((p, i) => {
@@ -39,7 +53,15 @@ export function simulate(startValue: number, periods: Period[]): PeriodResult[] 
         const real = nominal / index             // 4. real value
         totalContributed += p.contribution
 
-        results.push({ period: i + 1, nominal, real, totalContributed })
+        results.push({
+            period: i + 1,
+            nominal,
+            real,
+            totalContributed,
+            returnRate: p.returnRate,
+            inflationRate: p.inflationRate,
+            contribution: p.contribution
+        })
     })
 
     return results
