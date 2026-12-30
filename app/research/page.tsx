@@ -139,7 +139,7 @@ export default function Research() {
                                   className="block p-6"
                                 >
                                   <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-900 transition-colors">
-                                    {presentation.fileName}
+                                    {presentation.company}
                                   </h3>
                                   <p className="text-sm text-gray-600">
                                     {presentation.subtitle}

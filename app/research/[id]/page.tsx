@@ -23,7 +23,7 @@ export default function PresentationViewer() {
         const p = (data.presentations as Presentation[]).find(p => p.id === params.id)
         if (p) {
           setPresentation(p)
-          document.title = p.fileName
+          document.title = `${p.company} | NUIF Research`
         }
         setLoading(false)
       })
@@ -57,7 +57,7 @@ export default function PresentationViewer() {
       <iframe
         src={`${presentation.pdfPath}#toolbar=1`}
         className="w-full h-full border-none"
-        title={presentation.fileName}
+        title={`${presentation.company} | NUIF Research`}
       />
     </div>
   )
