@@ -172,7 +172,7 @@ export default function Apply() {
               <SuccessContent />
             ) : (
               <div className="bg-white p-8 rounded-lg">
-                <div className="mb-6 p-4 bg-red-50 border border-red-500 rounded text-red-800 text-center">
+                <div className="mb-6 p-4 bg-red-50 border  text-center">
                   <p className="font-bold">{applyPageContent.closedMessage.title}</p>
                   <p className="text-sm">{applyPageContent.closedMessage.body}</p>
                 </div>

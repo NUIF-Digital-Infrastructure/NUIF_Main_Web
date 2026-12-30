@@ -8,7 +8,7 @@ export const applyPageContent = {
   },
   closedMessage: {
     title: "Applications are now closed",
-    body: "Thank you for your interest in NUIF. We are no longer accepting new applications at this time.",
+    body: "Thank you for your interest in joining NUIF, we will not be accepting new applications at this time.",
   },
   introduction: {
     heading: "Join Our Team",

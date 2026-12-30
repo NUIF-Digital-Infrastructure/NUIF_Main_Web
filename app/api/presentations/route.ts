@@ -37,6 +37,16 @@ export async function GET() {
       };
     };
     
+    // Helper to calculate academic year (Sept 1 to Aug 31)
+    const getAcademicYear = (date: Date) => {
+      const year = date.getFullYear();
+      const month = date.getMonth(); // 0-indexed, so 8 is September
+      if (month >= 8) {
+        return `${year}/${year + 1}`;
+      }
+      return `${year - 1}/${year}`;
+    };
+
     // Filter PDF files and extract information
     const presentations = files
       .filter(file => file.endsWith('.pdf'))
@@ -50,6 +60,8 @@ export async function GET() {
         // Get date from last part (DD-MM-YYYY or DD-MM-YY format)
         const datePart = parts[parts.length - 1];
         const parsedDate = parseDatePart(datePart);
+        const dateObj = new Date(parsedDate.year, parsedDate.month - 1, parsedDate.day);
+        const academicYear = getAcademicYear(dateObj);
         
         // Get team name (first part)
         const team = parts[0];
@@ -58,11 +70,6 @@ export async function GET() {
         const company = parts.slice(1, -1).join(' ');
 
         const companyDisplay = companyDisplayOverrides[withoutExt] ?? company.replaceAll('-', ' ');
-        let title = companyDisplay;
-
-        if (withoutExt === 'NUIF_NUIF-Semester-One-Report-2025-26_29-01-2026') {
-          title = 'NUIF Semester One Report 2025/26';
-        }
         
         // Check if PNG thumbnail exists with same filename
         const thumbnailFileName = `${withoutExt}.png`;
@@ -73,37 +80,57 @@ export async function GET() {
           id: withoutExt.toLowerCase().replace(/[^a-z0-9]/g, '-'),
           team: team.replaceAll('-', ' '),
           company: companyDisplay,
-          title,
+          fileName: file,
           subtitle: `Investment Analysis by ${team.replaceAll('-', ' ')}`,
           pdfPath: `/presentations/${file}`,
           thumbnailPath: hasThumbnail ? `/presentations/${thumbnailFileName}` : `/presentations/${withoutExt}.png`,
           dateFormatted: parsedDate.formatted,
           sortDate: parsedDate.sortable,
-          sortTimestamp: parsedDate.timestamp
+          sortTimestamp: parsedDate.timestamp,
+          academicYear
         };
       })
       .sort((a, b) => b.sortTimestamp - a.sortTimestamp);
     
-    // Group by exact date (DD/MM/YYYY)
-    const grouped = presentations.reduce((acc, presentation) => {
-      const dateKey = presentation.dateFormatted;
-      if (!acc[dateKey]) {
-        acc[dateKey] = [];
+    // Group by academic year
+    const groupedByYear = presentations.reduce((acc, presentation) => {
+      const yearKey = presentation.academicYear;
+      if (!acc[yearKey]) {
+        acc[yearKey] = [];
       }
-      acc[dateKey].push(presentation);
+      acc[yearKey].push(presentation);
       return acc;
     }, {} as Record<string, typeof presentations>);
 
-    const groupedList = Object.entries(grouped)
-      .map(([date, items]) => {
-        const [day, month, year] = date.split('/').map(Number);
-        const sortValue = new Date(year, month - 1, day).getTime();
-        return { date, presentations: items, sortValue };
+    // For each year, group by exact date
+    const finalGrouped = Object.entries(groupedByYear)
+      .map(([year, yearPresentations]) => {
+        const dateGroups = yearPresentations.reduce((acc, p) => {
+          if (!acc[p.dateFormatted]) {
+            acc[p.dateFormatted] = [];
+          }
+          acc[p.dateFormatted].push(p);
+          return acc;
+        }, {} as Record<string, typeof presentations>);
+
+        const sortedDateGroups = Object.entries(dateGroups)
+          .map(([date, items]) => {
+            const [day, month, yearPart] = date.split('/').map(Number);
+            return { date, presentations: items, sortValue: new Date(yearPart, month - 1, day).getTime() };
+          })
+          .sort((a, b) => b.sortValue - a.sortValue)
+          .map(({ date, presentations }) => ({ date, presentations }));
+
+        return {
+          academicYear: year,
+          groups: sortedDateGroups,
+          // Use the latest timestamp in the year for sorting the academic years themselves
+          latestTimestamp: Math.max(...yearPresentations.map(p => p.sortTimestamp))
+        };
       })
-      .sort((a, b) => b.sortValue - a.sortValue)
-      .map(({ date, presentations }) => ({ date, presentations }));
+      .sort((a, b) => b.latestTimestamp - a.latestTimestamp);
     
-    return NextResponse.json({ presentations, grouped, groupedList });
+    return NextResponse.json({ presentations, groupedByYear: finalGrouped });
   } catch (error) {
     console.error('Error reading presentations:', error);
     return NextResponse.json({ error: 'Failed to read presentations' }, { status: 500 });

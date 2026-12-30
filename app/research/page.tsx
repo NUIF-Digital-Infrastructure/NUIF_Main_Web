@@ -6,6 +6,12 @@ import ParallaxHero from "@/components/parallax-hero"
 import Link from "next/link"
 import { useState, useEffect } from 'react'
 import { researchPageContent } from "@/data/research"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 // PDF Thumbnail with minimal fallback
 function PDFThumbnail({ team, company, thumbnailPath }: { team: string; company: string; thumbnailPath: string }) {
@@ -43,40 +49,31 @@ type Presentation = {
   id: string
   team: string
   company: string
-  title: string
+  fileName: string
   subtitle: string
   pdfPath: string
   thumbnailPath: string
   dateFormatted: string
+  academicYear: string
 }
 
-type GroupedPresentations = Array<{
-  date: string
-  presentations: Presentation[]
-}>
+type AcademicYearGroup = {
+  academicYear: string
+  groups: Array<{
+    date: string
+    presentations: Presentation[]
+  }>
+}
 
 export default function Research() {
-  const [groupedPresentations, setGroupedPresentations] = useState<GroupedPresentations>([]);
+  const [academicYearGroups, setAcademicYearGroups] = useState<AcademicYearGroup[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch('/api/presentations')
       .then(res => res.json())
       .then(data => {
-        const parseDate = (date: string) => {
-          const [day, month, year] = date.split('/').map(Number);
-          return new Date(year, month - 1, day).getTime();
-        };
-
-        const apiGroupedList = data.groupedList as GroupedPresentations | undefined;
-        const groupedRecord = data.grouped as Record<string, Presentation[]> | undefined;
-
-        const rawGrouped: GroupedPresentations = apiGroupedList ??
-          Object.entries(groupedRecord ?? {}).map(([date, presentations]) => ({ date, presentations }));
-
-        const sortedGrouped = [...rawGrouped].sort((a, b) => parseDate(b.date) - parseDate(a.date));
-
-        setGroupedPresentations(sortedGrouped);
+        setAcademicYearGroups(data.groupedByYear || []);
         setLoading(false);
       })
       .catch(error => {
@@ -102,59 +99,72 @@ export default function Research() {
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900"></div>
               </div>
             ) : (
-              <>
-                {groupedPresentations.map(({ date, presentations }) => (
-                  <div key={date} className="mb-16">
-                    {/* Date Header */}
-                    <div className="mb-8">
-                      <h3 className="text-2xl font-bold text-gray-900">{date}</h3>
-                    </div>
+              <Accordion type="single" collapsible className="w-full flex flex-col gap-6">
+                {academicYearGroups.map((yearGroup) => (
+                  <AccordionItem 
+                    key={yearGroup.academicYear} 
+                    value={`research-${yearGroup.academicYear.replace('/', '-')}`} 
+                    className="border-none"
+                  >
+                    <AccordionTrigger className="text-3xl font-bold hover:no-underline py-6 px-8 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors">
+                      {yearGroup.academicYear} Research
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-8 px-8">
+                      {yearGroup.groups.map(({ date, presentations }) => (
+                        <div key={date} className="mb-16">
+                          {/* Date Header */}
+                          <div className="mb-8">
+                            <h3 className="text-2xl font-bold text-gray-900">{date}</h3>
+                          </div>
 
-                    {/* Presentations Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                      {presentations.map((presentation) => (
-                        <div
-                          key={presentation.id}
-                          className="group bg-white rounded-lg shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden"
-                        >
-                          {/* PDF Thumbnail */}
-                          <PDFThumbnail 
-                            team={presentation.team} 
-                            company={presentation.company}
-                            thumbnailPath={presentation.thumbnailPath}
-                          />
-
-                          {/* Presentation Info */}
-                          <Link
-                            href={presentation.pdfPath}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block p-6"
-                          >
-                            <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-900 transition-colors">
-                              {presentation.title}
-                            </h3>
-                            <p className="text-sm text-gray-600">
-                              {presentation.subtitle}
-                            </p>
-                            <div className="mt-4 flex items-center text-blue-900 text-sm font-medium">
-                              <span>{researchPageContent.cta.viewAnalysis}</span>
-                              <svg 
-                                className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" 
-                                fill="none" 
-                                stroke="currentColor" 
-                                viewBox="0 0 24 24"
+                          {/* Presentations Grid */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                            {presentations.map((presentation) => (
+                              <div
+                                key={presentation.id}
+                                className="group bg-white rounded-lg shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden"
                               >
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                              </svg>
-                            </div>
-                          </Link>
+                                {/* PDF Thumbnail */}
+                                <PDFThumbnail 
+                                  team={presentation.team} 
+                                  company={presentation.company}
+                                  thumbnailPath={presentation.thumbnailPath}
+                                />
+
+                                {/* Presentation Info */}
+                                <Link
+                                  href={`/research/${presentation.id}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="block p-6"
+                                >
+                                  <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-900 transition-colors">
+                                    {presentation.fileName}
+                                  </h3>
+                                  <p className="text-sm text-gray-600">
+                                    {presentation.subtitle}
+                                  </p>
+                                  <div className="mt-4 flex items-center text-blue-900 text-sm font-medium">
+                                    <span>{researchPageContent.cta.viewAnalysis}</span>
+                                    <svg 
+                                      className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" 
+                                      fill="none" 
+                                      stroke="currentColor" 
+                                      viewBox="0 0 24 24"
+                                    >
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                    </svg>
+                                  </div>
+                                </Link>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       ))}
-                    </div>
-                  </div>
+                    </AccordionContent>
+                  </AccordionItem>
                 ))}
-              </>
+              </Accordion>
             )}
           </div>
         </div>
